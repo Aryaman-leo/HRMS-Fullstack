@@ -1,0 +1,112 @@
+# HRMS Lite – Frontend
+
+React + Vite frontend for the HRMS Lite application.  
+Provides a clean UI for managing departments, employees, and attendance via the FastAPI backend.
+
+---
+
+## Tech Stack
+
+- **Framework:** React (Vite)
+- **Routing:** react-router-dom
+- **Styling:** Tailwind CSS
+- **Icons:** iconsax-react
+- **Build tool / Dev server:** Vite
+
+---
+
+## Prerequisites
+
+- **Node.js** 18+ (recommended)
+- Backend running at http://localhost:8000 (see backend README)
+
+---
+
+## Setup
+
+### 1. Install dependencies
+
+cd Frontend  
+npm install
+
+---
+
+### 2. Configure API base URL
+
+The app reads the backend URL from VITE_API_URL.
+
+Create a .env file in the Frontend folder (alongside package.json):
+
+VITE_API_URL=http://localhost:8000
+
+Update the URL if your backend runs elsewhere.
+
+---
+
+## Scripts
+
+From the Frontend directory:
+
+- npm run dev – Start Vite dev server (default: http://localhost:5173)  
+- npm run build – Create production build  
+- npm run preview – Preview the production build locally  
+- npm run lint – Run ESLint  
+
+---
+
+## Running the Application
+
+### 1. Start the backend
+
+From the Backend folder:
+
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+---
+
+### 2. Start the frontend
+
+cd Frontend  
+npm run dev
+
+Open in browser:  
+http://localhost:5173
+
+---
+
+## App Structure (High Level)
+
+src/api/client.js – API client for backend communication  
+src/pages/ – Page-level views  
+DepartmentsPage – Manage departments  
+EmployeesPage – Manage employees  
+AttendancePage – View and mark attendance  
+
+src/components/  
+departments/ – Department list and form  
+employees/ – Employee list and form  
+attendance/ – Attendance list and mark-attendance form  
+layout/ – Main layout and sidebar  
+ui/ – Reusable UI components  
+
+src/context/ToastContext.jsx – Toast / notification context  
+src/theme/ – Theme-related styles and helpers  
+
+Navigation flow:  
+Layout → Sidebar → Page → Feature Components → UI Components
+
+---
+
+## Notes
+
+Ensure backend CORS allows:  
+http://localhost:5173  
+http://127.0.0.1:5173  
+
+If backend URL changes, update VITE_API_URL and restart dev server.
+
+---
+
+## Summary
+
+Production-style HRMS frontend built with React and Vite, designed to consume a REST-based FastAPI backend with clean separation of concerns and reusable UI components.
