@@ -6,9 +6,44 @@
 export const appTitle = 'HRMS Lite'
 
 export const nav = {
+  dashboard: 'Dashboard',
   employees: 'Employees',
   attendance: 'Attendance',
   departments: 'Departments',
+  adminLogs: 'Admin logs',
+}
+
+export const adminLogs = {
+  title: 'Admin logs',
+  loading: 'Loading…',
+  empty: 'No admin actions recorded yet.',
+  searchPlaceholder: 'Search by action, entity, or details…',
+  time: 'Time',
+  action: 'Action',
+  entity: 'Entity',
+  details: 'Details',
+}
+
+export const dashboard = {
+  title: 'Dashboard',
+  loading: 'Loading…',
+  overview: 'Overview',
+  totalEmployees: 'Total employees',
+  totalDepartments: 'Total departments',
+  todayPresent: 'Present today',
+  todayAbsent: 'Absent today',
+  today: 'Today',
+  quickLinks: 'Quick links',
+  goToEmployees: 'Employees',
+  goToDepartments: 'Departments',
+  goToAttendance: 'Attendance',
+  goToAdminLogs: 'Admin logs',
+  attendanceSummary: 'Present days per employee',
+  searchPlaceholder: 'Search by name or ID',
+  employee: 'Employee',
+  presentDays: 'Present days',
+  absentDays: 'Absent days',
+  noData: 'No data yet.',
 }
 
 export const tabs = {
@@ -35,6 +70,10 @@ export const employees = {
   departmentPlaceholder: 'Select department',
   actions: 'Actions',
   noDepartments: 'Add departments first, then add employees.',
+  importCsv: 'Import CSV',
+  importCsvHint: 'CSV: employee_id, full_name, email, department_id or department_name',
+  bulkResult: (created, failed) => (failed > 0 ? `Created ${created}, skipped ${failed} (duplicates/invalid).` : `Created ${created} employee(s).`),
+  searchPlaceholder: 'Search by name or ID',
 }
 
 export const departments = {
@@ -53,6 +92,9 @@ export const departments = {
   employeeCount: (n) => (n === 1 ? '1 employee' : `${n} employees`),
   expand: 'Expand',
   collapse: 'Collapse',
+  importCsv: 'Import CSV',
+  importCsvHint: 'CSV with a "name" column (or first column = department name)',
+  bulkResult: (created, failed) => (failed > 0 ? `Created ${created}, skipped ${failed} (duplicates).` : `Created ${created} department(s).`),
 }
 
 export const attendance = {
@@ -81,11 +123,15 @@ export const attendance = {
   usingSampleRecords: 'Showing sample attendance records. Connect the backend to see live data.',
   filterByEmployee: 'View records for',
   allEmployees: 'All employees',
+  filterByStatus: 'Status',
+  filterStatusAll: 'All',
+  filterByDateRange: 'Filter by date range',
   filterByDateFrom: 'From date',
   filterByDateTo: 'To date',
   filterDatePlaceholder: 'All dates',
   dateFromAfterTo: 'From date must be before or equal to To date.',
   dateFuture: 'Future dates cannot be selected.',
+  clearFilters: 'Clear filters',
 }
 
 export const common = {
@@ -100,6 +146,11 @@ export const common = {
   searchPlaceholder: 'Search…',
   noMatches: 'No matches',
   clearFilter: 'Clear filter',
+  paginationPrev: 'Previous',
+  paginationNext: 'Next',
+  paginationPageOf: (current, total) => `Page ${current} of ${total}`,
+  paginationShowing: (from, to, total) => `Showing ${from}–${to} of ${total}`,
+  paginationRowsPerPage: 'Rows per page',
 }
 
 export const datePicker = {
