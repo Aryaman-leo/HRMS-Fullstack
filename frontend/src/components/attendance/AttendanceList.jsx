@@ -5,7 +5,8 @@ import { colors } from '../../theme'
 import { attendance as strings, common } from '../../content/strings'
 import { useToast } from '../../context/ToastContext'
 import Table from '../ui/Table'
-import LoadingSpinner from '../ui/LoadingSpinner'
+import Pagination, { DEFAULT_PAGE_SIZE } from '../ui/Pagination'
+import SkeletonTable from '../ui/SkeletonTable'
 import ErrorMessage from '../ui/ErrorMessage'
 import Select from '../ui/Select'
 import DatePicker from '../ui/DatePicker'
@@ -17,12 +18,25 @@ export default function AttendanceList({ refreshTrigger }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [filterEmployeeId, setFilterEmployeeId] = useState('')
+  const [filterStatus, setFilterStatus] = useState('all')
   const [filterDateFrom, setFilterDateFrom] = useState('')
   const [filterDateTo, setFilterDateTo] = useState('')
   const [appliedEmployeeId, setAppliedEmployeeId] = useState('')
+  const [appliedFilterStatus, setAppliedFilterStatus] = useState('all')
   const [appliedDateFrom, setAppliedDateFrom] = useState('')
   const [appliedDateTo, setAppliedDateTo] = useState('')
   const [dateError, setDateError] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+
+  const statusOptions = useMemo(
+    () => [
+      { value: 'all', label: strings.filterStatusAll },
+      { value: 'Present', label: strings.statusPresent },
+      { value: 'Absent', label: strings.statusAbsent },
+    ],
+    []
+  )
 
   const todayISO = useMemo(() => {
     const t = new Date()
@@ -33,7 +47,10 @@ export default function AttendanceList({ refreshTrigger }) {
     setLoading(true)
     setError(null)
     try {
-      const data = await api.get('/api/attendance')
+      const params = {}
+      if (appliedDateFrom) params.date_from = appliedDateFrom
+      if (appliedDateTo) params.date_to = appliedDateTo
+      const data = await api.get('/api/attendance', params)
       setList(Array.isArray(data) ? data : data?.attendance ?? data?.records ?? data?.data ?? [])
     } catch (err) {
       const msg = err.message || common.error
@@ -43,7 +60,7 @@ export default function AttendanceList({ refreshTrigger }) {
     } finally {
       setLoading(false)
     }
-  }, [toast])
+  }, [toast, appliedDateFrom, appliedDateTo])
 
   useEffect(() => {
     fetchAttendance()
@@ -68,6 +85,11 @@ export default function AttendanceList({ refreshTrigger }) {
     if (appliedEmployeeId) {
       result = result.filter((r) => (r.employeeId ?? r.employee_id) === appliedEmployeeId)
     }
+    if (appliedFilterStatus && appliedFilterStatus !== 'all') {
+      result = result.filter(
+        (r) => (r.status || '').toLowerCase() === appliedFilterStatus.toLowerCase()
+      )
+    }
     if (appliedDateFrom) {
       result = result.filter((r) => {
         const d = r.date ?? r.attendance_date ?? ''
@@ -81,7 +103,7 @@ export default function AttendanceList({ refreshTrigger }) {
       })
     }
     return result
-  }, [list, appliedEmployeeId, appliedDateFrom, appliedDateTo])
+  }, [list, appliedEmployeeId, appliedFilterStatus, appliedDateFrom, appliedDateTo])
 
   const handleFromChange = (value) => {
     setFilterDateFrom(value)
@@ -102,9 +124,25 @@ export default function AttendanceList({ refreshTrigger }) {
     }
     setDateError('')
     setAppliedEmployeeId(filterEmployeeId)
+    setAppliedFilterStatus(filterStatus)
     setAppliedDateFrom(filterDateFrom)
     setAppliedDateTo(filterDateTo)
   }
+
+  const handleClearFilters = () => {
+    setFilterEmployeeId('')
+    setFilterStatus('all')
+    setFilterDateFrom('')
+    setFilterDateTo('')
+    setAppliedEmployeeId('')
+    setAppliedFilterStatus('all')
+    setAppliedDateFrom('')
+    setAppliedDateTo('')
+    setDateError('')
+  }
+
+  const hasActiveFilters =
+    appliedEmployeeId || appliedFilterStatus !== 'all' || appliedDateFrom || appliedDateTo
 
   const columns = [
     { key: 'date', label: strings.dateColumn },
@@ -112,11 +150,32 @@ export default function AttendanceList({ refreshTrigger }) {
     { key: 'status', label: strings.statusColumn },
   ]
 
+  const statusSummary = useMemo(() => {
+    const summary = { Present: 0, Absent: 0 }
+    filteredList.forEach((r) => {
+      const status = (r.status || '').toLowerCase()
+      if (status === 'present') summary.Present += 1
+      if (status === 'absent') summary.Absent += 1
+    })
+    return summary
+  }, [filteredList])
+
+  const paginatedList = useMemo(() => {
+    const start = (page - 1) * pageSize
+    return filteredList.slice(start, start + pageSize)
+  }, [filteredList, page, pageSize])
+
+  useEffect(() => {
+    setPage(1)
+  }, [appliedEmployeeId, appliedFilterStatus, appliedDateFrom, appliedDateTo])
+  useEffect(() => {
+    setPage(1)
+  }, [pageSize])
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-2xl bg-background py-12">
-        <LoadingSpinner />
-        <span className="text-sm text-text-muted">{common.loading}</span>
+      <div className="overflow-hidden rounded-2xl bg-background">
+        <SkeletonTable columnCount={3} rowCount={5} />
       </div>
     )
   }
@@ -126,14 +185,22 @@ export default function AttendanceList({ refreshTrigger }) {
       {error && (
         <ErrorMessage message={error} onRetry={fetchAttendance} onDismiss={() => setError(null)} />
       )}
-      <div className="flex flex-col items-start px-4 justify-between gap-4">
-        <h3 className="flex items-center gap-2 text-lg font-medium text-text">
-          <DocumentText size={20} color={colors.textMuted} className="shrink-0" />
-          {strings.records}
-        </h3>
-        <div className="flex flex-wrap items-end gap-4">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="flex items-center gap-2 text-lg font-medium text-text">
+            <DocumentText size={20} color={colors.textMuted} className="shrink-0" />
+            {strings.records}
+          </h3>
+          {hasActiveFilters && (
+            <Button type="button" variant="secondary" onClick={handleClearFilters}>
+              {strings.clearFilters}
+            </Button>
+          )}
+        </div>
+        <p className="text-sm text-text-muted">{strings.filterByDateRange}</p>
+        <div className="flex flex-wrap items-end gap-3 sm:gap-4">
           {employeeOptions.length > 0 && (
-            <div className="flex min-w-[200px] items-center gap-2">
+            <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-[200px]">
               <div className="relative min-w-0 flex-1">
                 <Select
                   id="attendance-filter-employee"
@@ -156,7 +223,24 @@ export default function AttendanceList({ refreshTrigger }) {
               )}
             </div>
           )}
-          <div className="flex min-w-[160px] items-center gap-2">
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-[140px]">
+            <label htmlFor="attendance-filter-status" className="shrink-0 text-sm font-medium text-text">
+              {strings.filterByStatus}
+            </label>
+            <Select
+              id="attendance-filter-status"
+              value={filterStatus}
+              onChange={(val) => {
+                setFilterStatus(val)
+                setAppliedFilterStatus(val)
+              }}
+              options={statusOptions}
+              placeholder={strings.filterStatusAll}
+              aria-label={strings.filterByStatus}
+              searchable={false}
+            />
+          </div>
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-[160px]">
             <label htmlFor="attendance-filter-from" className="shrink-0 text-sm font-medium text-text">
               {strings.filterByDateFrom}
             </label>
@@ -168,7 +252,7 @@ export default function AttendanceList({ refreshTrigger }) {
               maxDate={todayISO}
             />
           </div>
-          <div className="flex min-w-[160px] items-center gap-2">
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-[160px]">
             <label htmlFor="attendance-filter-to" className="shrink-0 text-sm font-medium text-text">
               {strings.filterByDateTo}
             </label>
@@ -190,26 +274,49 @@ export default function AttendanceList({ refreshTrigger }) {
           </Button>
         </div>
         {dateError && <p className="text-sm text-danger">{dateError}</p>}
+        {filteredList.length > 0 && (
+          <div className="flex flex-wrap gap-3 pt-1 text-sm">
+            <div className="inline-flex items-center gap-2 rounded-full bg-primary-muted px-3 py-1 text-primary">
+              <span className="h-2 w-2 rounded-full bg-primary" />
+              <span>{strings.statusPresent}</span>
+              <span className="font-semibold">{statusSummary.Present}</span>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-danger-light px-3 py-1 text-danger">
+              <span className="h-2 w-2 rounded-full bg-danger" />
+              <span>{strings.statusAbsent}</span>
+              <span className="font-semibold">{statusSummary.Absent}</span>
+            </div>
+          </div>
+        )}
       </div>
-      <Table
-        columns={columns}
-        empty={strings.empty}
-        emptyAction={null}
-        isEmpty={filteredList.length === 0}
-      >
-        {filteredList.map((record, index) => {
-          const dateStr = record.date ?? record.attendance_date ?? '—'
-          const employeeName = record.employeeName ?? record.employee_name ?? record.fullName ?? record.full_name ?? record.employeeId ?? record.employee_id ?? '—'
-          const statusVal = record.status ?? '—'
-          return (
-            <tr key={record.id ?? record.attendance_id ?? index} className="border-t border-surface-alt">
-              <td className="px-4 py-3 text-sm text-text">{dateStr}</td>
-              <td className="px-4 py-3 text-sm text-text">{employeeName}</td>
-              <td className="px-4 py-3 text-sm text-text">{statusVal}</td>
-            </tr>
-          )
-        })}
-      </Table>
+      <div className="overflow-hidden rounded-2xl border border-divider bg-background">
+        <Table
+          columns={columns}
+          empty={strings.empty}
+          emptyAction={null}
+          isEmpty={filteredList.length === 0}
+        >
+          {paginatedList.map((record, index) => {
+            const dateStr = record.date ?? record.attendance_date ?? '—'
+            const employeeName = record.employeeName ?? record.employee_name ?? record.fullName ?? record.full_name ?? record.employeeId ?? record.employee_id ?? '—'
+            const statusVal = record.status ?? '—'
+            return (
+              <tr key={record.id ?? record.attendance_id ?? index} className="border-t border-surface-alt">
+                <td className="px-4 py-3 text-sm text-text">{dateStr}</td>
+                <td className="px-4 py-3 text-sm text-text">{employeeName}</td>
+                <td className="px-4 py-3 text-sm text-text">{statusVal}</td>
+              </tr>
+            )
+          })}
+        </Table>
+        <Pagination
+          currentPage={page}
+          totalItems={filteredList.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
+      </div>
     </div>
   )
 }
