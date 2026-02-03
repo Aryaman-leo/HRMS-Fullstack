@@ -1,4 +1,5 @@
 """Pydantic request/response models for API."""
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
@@ -8,6 +9,11 @@ from pydantic import BaseModel, EmailStr, Field
 
 class DepartmentCreate(BaseModel):
     name: str = Field(..., min_length=1)
+
+
+class DepartmentBulkCreate(BaseModel):
+    """Bulk create departments by name. Duplicates (in body or DB) are skipped (counted as failed)."""
+    names: list[str] = Field(..., min_length=1)
 
 
 class DepartmentResponse(BaseModel):
@@ -57,6 +63,11 @@ class EmployeeResponse(BaseModel):
     model_config = {"from_attributes": True, "populate_by_name": True}
 
 
+class EmployeeBulkCreate(BaseModel):
+    """Bulk create employees. Duplicates (employee_id/email) in body or DB are skipped (counted as failed)."""
+    employees: list[EmployeeCreate] = Field(..., min_length=1)
+
+
 # --- Attendance ---
 
 class AttendanceCreate(BaseModel):
@@ -89,7 +100,30 @@ class AttendanceResponse(BaseModel):
     model_config = {"from_attributes": True, "populate_by_name": True}
 
 
+class AttendanceSummaryItem(BaseModel):
+    """Per-employee present/absent day counts."""
+    employee_id: str = Field(..., alias="employeeId")
+    employee_name: str = Field(..., alias="employeeName")
+    present_days: int = Field(0, alias="presentDays")
+    absent_days: int = Field(0, alias="absentDays")
+
+    model_config = {"populate_by_name": True}
+
+
 class BulkResult(BaseModel):
     created: int = 0
     updated: int = 0
     failed: int = 0
+
+
+# --- Admin log ---
+
+class AdminLogResponse(BaseModel):
+    id: int
+    created_at: datetime = Field(..., alias="createdAt")
+    action: str
+    entity_type: str = Field(..., alias="entityType")
+    entity_id: str | None = Field(None, alias="entityId")
+    details: str | None = None
+
+    model_config = {"from_attributes": True, "populate_by_name": True}
